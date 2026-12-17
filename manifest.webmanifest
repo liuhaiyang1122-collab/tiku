@@ -1,0 +1,19 @@
+{
+  "name": "我的大学题库 · 多科目离线版",
+  "short_name": "我的大学题库",
+  "description": "我的大学题库：自定义题库、多科目、错题本、限时刷题的完全离线应用",
+  "id": "./index.html",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "browser"],
+  "orientation": "any",
+  "background_color": "#f4f5fb",
+  "theme_color": "#4a5bd6",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
