@@ -252,6 +252,10 @@ textarea.code:focus{outline:none;border-color:var(--brand);background:#fff;}
 .note{font-size:13px;color:var(--ink-2);background:#f7f8fc;border-radius:11px;padding:11px 13px;white-space:pre-wrap;word-break:break-word;}
 .note.ok{background:var(--ok-soft);color:#0e7a52;}
 .note.bad{background:var(--bad-soft);color:#a83535;}
+.file-drop{border:1.5px dashed var(--brand-2);border-radius:13px;padding:11px 12px;margin:10px 0 12px;background:#fbfcff;}
+.file-drop.on{border-color:var(--brand);background:var(--brand-soft);}
+.file-drop .btn-row{margin:0;}
+.file-drop .hint{margin-top:6px;}
 .ai-env{font-size:12.5px;color:var(--ink-3);line-height:1.65;margin-top:8px;white-space:pre-wrap;word-break:break-all;}
 .note.hide{display:none;}
 details.fmt{background:#f7f8fc;border-radius:12px;padding:12px 14px;margin-bottom:12px;}
@@ -501,9 +505,10 @@ select.picker:focus{outline:none;border-color:var(--brand);background:#fff;}
       <div class="btn-row">
         <button class="btn sm ghost" id="btnJumpBank">题库与导入</button>
         <button class="btn sm ghost" id="btnJumpSubjects">科目管理</button>
+        <button class="btn sm ghost" id="btnJumpChapAdmin">章节管理</button>
         <button class="btn sm ghost" id="btnJumpWrong">错题本管理</button>
       </div>
-      <p class="tips">导入题库、AI 批量解析、备份恢复都在「题库与导入」页里。</p>
+      <p class="tips">导入题库、AI 批量解析、备份恢复都在「题库与导入」页里；章节名写错了去「章节管理」批量改名或合并。</p>
     </div>
 
     <!-- SECTION: entries -->
@@ -553,6 +558,7 @@ select.picker:focus{outline:none;border-color:var(--brand);background:#fff;}
       <div class="card-title">章节列表<span class="tag" id="chapTag"></span></div>
       <div class="btn-row" style="margin-bottom:12px">
         <button class="btn sm" id="btnChapAll">全部章节一起刷</button>
+        <button class="btn sm ghost" id="btnChapManage">管理章节</button>
       </div>
       <p class="hint">规则说明：<b>「随机答题」不按章节出题</b>，它是在整个科目的全部题目里随机抽（题库范围选「全部科目合并」时则跨科目随机）；只有在这里点「刷这章」才会把出题范围限定在该章节内。「全部章节一起刷」等同于整科目一起刷。</p>
       <div class="list" id="chapList"></div>
@@ -561,6 +567,34 @@ select.picker:focus{outline:none;border-color:var(--brand);background:#fff;}
       <button class="btn sm plain" id="btnChapBack">返回首页</button>
     </div>
   </section>
+
+  <!-- SECTION: view-chapteradmin -->
+  <section class="view" id="view-chapteradmin">
+    <div class="card hero">
+      <h1 id="caTitle">章节管理</h1>
+      <p class="sub" id="caSub">改章节 = 改这些题身上挂的标签；没有题再用的章节名会自动消失。</p>
+    </div>
+    <div class="card">
+      <div class="card-title">合并章节</div>
+      <div class="inrow">
+        <select class="picker" id="caMergeFrom"></select>
+        <select class="picker" id="caMergeTo"></select>
+      </div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn sm" id="btnCaMerge">把左侧并入右侧</button>
+      </div>
+      <p class="tips">用来收拾同一个章节被拆成两个名字的情况（比如「第一章」和「第一章 绪论」）。</p>
+    </div>
+    <div class="card">
+      <div class="card-title">章节列表<span class="tag" id="caTag"></span></div>
+      <div class="list" id="caList"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn sm plain" id="btnCaBack">返回章节列表</button>
+      <button class="btn sm ghost" id="btnCaHome">回首页</button>
+    </div>
+  </section>
+
 
   <!-- SECTION: view-quiz -->
   <section class="view" id="view-quiz">
@@ -705,6 +739,13 @@ B. 错误
         <input type="text" id="newChapInline" placeholder="或输入新章节名，例如 第3章 导数" maxlength="30" autocomplete="off">
       </div>
       <textarea class="code" id="importBox" placeholder="把题目粘到这里，然后点「解析并导入」"></textarea>
+      <div class="file-drop" id="fileDrop">
+        <input type="file" id="qFile" accept=".docx,.pdf,.txt,.md" style="display:none">
+        <div class="btn-row">
+          <button class="btn sm" id="btnPickFile">导入 Word / PDF / 文本文件</button>
+        </div>
+        <p class="hint">支持 .docx、.pdf（需有文字层）、.txt；也可以把文件直接拖进这个区域。题型与答案区会自动识别，导入前仍会先给预览。</p>
+      </div>
       <div class="field" style="margin-top:12px">
         <span class="field-label">导入方式</span>
         <div class="seg" id="segMode">
@@ -814,6 +855,14 @@ B. 错误
     <div class="card">
       <div class="card-title">备份与恢复<span class="tag">换电脑 / 重装系统前必备</span></div>
       <p class="tips">题库和错题存在这台电脑的浏览器里，浏览器清缓存或换设备就没了。导出一个 JSON 文件留底，到另一台电脑导入即可完整恢复。</p>
+      <div class="field" style="margin-top:10px">
+        <span class="field-label">恢复方式</span>
+        <div class="seg" id="segRestoreMode">
+          <button data-v="merge" class="on">合并（保留本机已有题目）</button>
+          <button data-v="replace">整体覆盖</button>
+        </div>
+      </div>
+      <p class="tips"><b>合并</b>：按科目名归并，题干相同的自动跳过，不会抹掉本机已有科目与题目。<b>覆盖</b>：用备份整体替换本机题库。两种方式都会在真正写入前，先自动下载一份当前数据留档。</p>
       <div class="btn-row" style="margin-top:10px">
         <button class="btn sm" id="btnBackup">导出全部数据备份</button>
         <button class="btn sm ghost" id="btnPickBackup">从备份文件恢复</button>
@@ -955,7 +1004,8 @@ function subIdNow(){ return 's' + (uidSeed++) + Math.floor(Math.random()*1000); 
 var db = null;   /* 题库在解析器就绪后再初始化 */
 var wrongBook = lsGet(KEY.wrong, {});
 var stats = loadStats();
-var pref = lsGet(KEY.pref, {scope:'cur', order:'order', count:0, timeLimit:0, wrongRule:'auto', mode:'quiz', wrongScope:'cur'});
+var pref = lsGet(KEY.pref, {scope:'cur', order:'order', count:0, timeLimit:0, wrongRule:'auto', mode:'quiz', wrongScope:'cur', restoreMode:'merge'});
+if(pref.restoreMode !== 'merge' && pref.restoreMode !== 'replace') pref.restoreMode = 'merge';
 if(pref.mode !== 'quiz' && pref.mode !== 'study') pref.mode = 'quiz';
 var session = null;
 
@@ -1075,6 +1125,7 @@ var BR_C = '(?:】|\\])';
 
 function rx(src, flags) { return new RegExp(src, flags); }
 var RE_ANS_B = rx('^\\s*' + BR_O + '\\s*(?:' + ANS_LABEL + ')\\s*' + BR_C + '\\s*[:：]?\\s*(.*)$', 'i');
+
 var RE_ANS_P = rx('^\\s*(?:' + ANS_LABEL + ')\\s*[:：]\\s*(.*)$', 'i');
 var RE_EXP_B = rx('^\\s*' + BR_O + '\\s*(?:' + EXP_LABEL + ')\\s*' + BR_C + '\\s*[:：]?\\s*(.*)$', 'i');
 var RE_EXP_P = rx('^\\s*(?:' + EXP_LABEL + ')\\s*[:：]\\s*(.*)$', 'i');
@@ -1417,91 +1468,161 @@ function numFromQnoLine(line) {
   var cn = m[0].match(/[〇零一二三四五六七八九十百]+/);
   return cn ? cnToNum(cn[0]) : 0;
 }
-var SEC_HEAD_WORDS = ['单项选择题', '单项选择', '选择题', '多选题', '多项选择题', '判断题', '填空题', '完形填空', '简答题', '名词解释', '计算题', '参考答案'];
+var SEC_HEAD_RE = /^(?:名词解释|填空题?|简答题?|判断题?|选择题|单[项选]选择题?|多[项选]选择题?|不定项选择题?|思考题|病例分析题?|论述题|问答[题问]|[ABX][₁12]?\s*型题|计算题|参考答案)/;
+function isSectionHead(txt) {
+  var t = String(toHalf(txt) || '').trim();
+  if (!t || t.length > 26) return '';
+  if (/[？?]/.test(t)) return '';
+  var core = t.replace(/[（(].*$/, '').trim().replace(/^[一二三四五六七八九十]+\s*[、．\.]\s*/, '').trim();
+  if (!core) return '';
+  if (SEC_HEAD_RE.test(core)) return core;
+  if (/型题$/.test(core) || /^病例分析/.test(core) || /^思考题/.test(core)) return core;
+  return '';
+}
 var RE_BANK_HEAD = /^\s*[【\[（(]?\s*(参考答案及解析|参考答案与解析|参考答案表|参考答案汇总|参考答案|答案与解析|答案解析表|答案汇总表|答案表|答案汇总|答案页|答案)\s*[】\])）]?\s*[:：]?\s*$/;
 
-function parseAnswerLine(line) {
+function isBankHeading(t) {
+  var raw = String(toHalf(t) || '').trim();
+  if (!raw || raw.length > 12) return false;
+  if (/[。？?]/.test(raw)) return false;
+  var h = raw.replace(/^[\s【\[（(、·]+/, '').replace(/[\s】\])）]+$/, '').trim();
+  h = h.replace(/^[一二三四五六七八九十]+\s*[、．\.]\s*/, '').trim();
+  h = h.replace(/[:：]\s*$/, '').trim();
+  return /^(参考答案|答案与解析|答案和解析|答案解析|答案详解|答案汇总|答案要点|答案速查|答案|答案表|答案页|解析)$/.test(h);
+}
+function parseAnswerLine(line, inBank) {
   var h = String(toHalf(line) || '').trim();
-  if (!h || h.length > 140) return {};
-  var out = {}, m, ranges = [];
-  var reR = /([0-9]{1,3})\s*[-—~～至]\s*([0-9]{1,3})\s*(?:题)?\s*[:：]?\s*([A-Ha-h][A-Ha-h\s、,，。]*)/g;
+  if (!h || h.length > 160) return [];
+  var pairs = [], seenRow = {};
+  var reR = /([0-9]{1,3})\s*[-—~～至]\s*([0-9]{1,3})\s*(?:题)?\s*[:：]?\s*([A-Ha-h][A-Ha-h\s、,，。]*)/g, m;
+  var consumed = '';
   while ((m = reR.exec(h)) !== null) {
     var a = parseInt(m[1], 10), b = parseInt(m[2], 10);
     var letters = (m[3].match(/[A-Ha-h]/g) || []).map(function (x) { return x.toUpperCase(); });
     if (b >= a && (b - a) < 40 && letters.length >= (b - a + 1)) {
-      for (var i = a; i <= b; i++) out[i] = letters[i - a];
-      ranges.push(m[0]);
+      for (var i = a; i <= b; i++) { pairs.push({ no: i, val: letters[i - a] }); seenRow[i] = 1; }
+      consumed += m[0];
     }
   }
   var h2 = h;
-  for (var r = 0; r < ranges.length; r++) h2 = h2.replace(ranges[r], ' ');
-  var reP = /(?:^|[\s、，,;；（(【\[])(?:第\s*)?([0-9]{1,3})\s*(?:题)?\s*[\.、．。:：)）\-—]?\s*(正确|错误|对错|对|错|√|×|[A-Ha-h]{1,5}|true|false)(?=$|[\s、，,;；.。】\]])/g;
+  for (var c = 0; c < consumed.length; c++) h2 = h2.replace(consumed[c], ' ');
+  var reP = /(?:^|[\s、，,;；])(?:第\s*)?([0-9]{1,3})\s*(?:题)?\s*[\.、．。:：)）\-—]?\s*(正确|错误|对错|对|错|√|×|[A-Ha-h]{1,5}|true|false)(?=$|[\s、，,;；.。】\]])/g;
   while ((m = reP.exec(h2)) !== null) {
     var no = parseInt(m[1], 10);
-    if (out[no] === undefined) out[no] = m[2].toUpperCase();
+    if (!seenRow[no]) { pairs.push({ no: no, val: m[2].toUpperCase() }); seenRow[no] = 1; }
   }
-  return out;
+  if (!pairs.length && inBank) {
+    var reM = /(?:^|[\s、，,;；])(?:第\s*)?([0-9]{1,3})\s*[\.、．:：)）]?\s*([^\s]{1,12})(?=$|[\s、，,;；])/g;
+    while ((m = reM.exec(h)) !== null) {
+      var mv = m[2];
+      if (/[（(）)？?]/.test(mv)) continue;
+      var mno = parseInt(m[1], 10);
+      if (seenRow[mno]) continue;
+      pairs.push({ no: mno, val: mv });
+      seenRow[mno] = 1;
+    }
+    if (pairs.length < 2) pairs = [];
+  }
+  if (!pairs.length && inBank) {
+    var one = h.match(/^([0-9]{1,3})\s*[\.、．:：)）]?\s*(\S(?:[\s\S]{0,150}\S)?)$/);
+    if (one) {
+      var val = one[2].replace(/\s+/g, ' ').trim();
+      var looksStem = /[（(）)？?]|[:：]$/.test(val) || /^(选项|[A-Ha-h][\.、．])/.test(val);
+      if (val && val.length <= 160 && !looksStem) pairs.push({ no: parseInt(one[1], 10), val: val });
+    }
+  }
+  return pairs;
 }
-function extractAnswerBank(text) {
-  var raw = String(text == null ? '' : text);
-  var lines = raw.split('\n');
-  var map = {}, kept = [], inBank = false, headIdx = -1;
+function extractAnswerBank(raw) {
+  var lines = String(raw == null ? '' : raw).replace(/\r\n?/g, '\n').split('\n');
+  var entries = [], kept = [], inBank = false, headIdx = -1, bankSec = 1, skippedNote = false;
   for (var i = 0; i < lines.length; i++) {
     var t = String(lines[i] || '').trim();
-    if (RE_BANK_HEAD.test(t)) {
-      inBank = true;
-      if (headIdx < 0) headIdx = i;
+    if (RE_BANK_HEAD.test(t) || isBankHeading(t)) { inBank = true; if (headIdx < 0) headIdx = i; kept.push(null); continue; }
+    if (inBank && isSectionHead(t)) {
+      bankSec++;
+      if (/略/.test(t)) skippedNote = true;
       kept.push(null);
       continue;
     }
-    var pairs = parseAnswerLine(t);
-    var keys = Object.keys(pairs);
-    if (keys.length >= 2 || (keys.length >= 1 && inBank)) {
-      for (var k = 0; k < keys.length; k++) map[keys[k]] = pairs[keys[k]];
+    var pairs = parseAnswerLine(t, inBank);
+    if (pairs.length >= 2 || (pairs.length >= 1 && inBank)) {
+      for (var p = 0; p < pairs.length; p++) { pairs[p].sec = bankSec; entries.push(pairs[p]); }
       kept.push(null);
       continue;
     }
     kept.push(lines[i]);
   }
-  if (Object.keys(map).length === 0) return { body: raw, map: {}, headIdx: -1 };
-  return { body: kept.filter(function (x) { return x !== null; }).join('\n'), map: map, headIdx: headIdx };
+  return { body: kept.filter(function (x) { return x !== null; }).join('\n'), entries: entries, headIdx: headIdx, skippedNote: skippedNote };
 }
 function parseAuto(raw) {
-  var probe = parseTable(String(raw == null ? '' : raw).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'));
-  if (probe && probe.items.length >= 1) {
-    var t0 = parseRaw(raw, false);
-    t0.bank = { total: 0, matched: 0, missed: 0, head: -1 };
-    return t0;
-  }
   var bank = extractAnswerBank(raw);
   var res = parseRaw(bank.body, true);
-  res.bank = { total: Object.keys(bank.map).length, matched: 0, missed: 0, head: bank.headIdx >= 0 };
-  var used = {}, keys = Object.keys(bank.map).map(Number).sort(function (a, b) { return a - b; });
-  var out = [];
-  for (var i = 0; i < res.items.length; i++) {
-    var it = res.items[i];
-    if (!it || !it.__inc) { out.push(it); continue; }
-    var blk = it.__inc, val = null, no = blk.no || 0;
-    if (no && bank.map[no] !== undefined) { val = bank.map[no]; used[no] = 1; }
-    else {
-      for (var j = 0; j < keys.length; j++) { if (!used[keys[j]]) { val = bank.map[keys[j]]; used[keys[j]] = 1; break; } }
+  var entries = bank.entries || [];
+  var incs = [], i;
+  for (i = 0; i < res.items.length; i++) { if (res.items[i] && res.items[i].__inc) incs.push(res.items[i].__inc); }
+  var used = [];
+  for (i = 0; i < entries.length; i++) used.push(false);
+  function take(sec, no) {
+    if (!no) return -1;
+    for (var q = 0; q < entries.length; q++) {
+      if (!used[q] && entries[q].no === no && entries[q].sec === sec) { used[q] = true; return q; }
     }
-    if (val == null) { out.push(it); continue; }
-    blk.answer = String(val);
-    var q = finishBlock(blk);
-    if (q && !q.error) { out.push(q); res.bank.matched++; }
-    else { out.push(it); }
+    for (var q2 = 0; q2 < entries.length; q2++) {
+      if (!used[q2] && entries[q2].no === no) { used[q2] = true; return q2; }
+    }
+    return -1;
   }
-  var still = [];
-  res.items = out.filter(function (x) {
-    if (x && x.__inc) { still.push(String(x.__inc.stem || '').slice(0, 14)); return false; }
-    return true;
-  });
-  res.bank.missed = still.length;
-  for (var s = 0; s < still.length; s++) res.errors.push('第 ' + (s + 1) + ' 段：答案区里没找到对应答案（题干「' + still[s] + '」）');
+  for (i = 0; i < incs.length; i++) {
+    var p = take(incs[i].sec, incs[i].no);
+    if (p >= 0) { incs[i].answer = String(entries[p].val); incs[i].picked = 1; }
+  }
+  var cursor = 0;
+  for (i = 0; i < incs.length; i++) {
+    if (incs[i].picked) continue;
+    while (cursor < entries.length && used[cursor]) cursor++;
+    if (cursor >= entries.length) continue;
+    used[cursor] = true;
+    incs[i].answer = String(entries[cursor].val);
+    incs[i].picked = 1;
+  }
+  var finalItems = [], still = [];
+  for (i = 0; i < res.items.length; i++) {
+    var x = res.items[i];
+    if (!x || !x.__inc) { finalItems.push(x); continue; }
+    var blk = x.__inc;
+    if (!blk.picked) { still.push(blk); continue; }
+    var q3 = finishBlock(blk);
+    if (q3 && !q3.error) finalItems.push(q3); else still.push(blk);
+  }
+  var keptItems = [];
+  for (var f = 0; f < finalItems.length; f++) {
+    var it = finalItems[f];
+    var rawAns = (it.type === 'fill' ? (it.accepts || []).join('') : (it.answer || []).join(''));
+    if (/^[（(]?略[)）]?$/.test(String(rawAns).trim())) { still.push({ stem: it.stem, lue: 1 }); continue; }
+    keptItems.push(it);
+  }
+  res.items = keptItems;
+  res.bank = { total: entries.length, matched: keptItems.length, missed: still.length, head: bank.headIdx >= 0, short: entries.length < incs.length };
+  var note = bank.skippedNote ? '（原文答案区标注「略」，未提供这些题的答案）'
+    : (res.bank.short ? '｜说明：答案区只提取到 ' + entries.length + ' 条，缺 ' + still.length + ' 题；若原文确实带答案，通常是答案写在另一处，可把答案一并粘贴再导入' : '');
+  for (var s = 0; s < still.length; s++) {
+    var one = still[s].lue ? '答案标注「略」，未入库' : '答案区里没找到对应答案';
+    res.errors.push('第 ' + (s + 1) + ' 段：' + one + '（题干「' + String(still[s].stem || '').slice(0, 14) + '」）' + (s === 0 ? note : ''));
+  }
   return res;
 }
-
+function isJunkStem(blk){
+  if(!blk) return true;
+  if((blk.opts || []).length) return false;
+  if(String(blk.answer || '').trim()) return false;
+  var s = String(blk.stem || '').replace(/\s+/g, ' ').trim();
+  if(!s) return true;
+  if(/(满分|建议用时|考试用时|姓名：|姓名:|学号|班级：|专业：|成绩：|注意事项|本卷共|本试卷共|答案与解析|参考答案与解析|按授课|须写出公式|命题人|密封线|密封内)/.test(s)) return true;
+  if(/(复习检测卷|检测卷|复习卷|练习题|习题集|试卷)$/.test(s) && s.length <= 40) return true;
+  if((s.split('·').length - 1) >= 2 && s.length <= 60 && !/[（(]/.test(s)) return true;
+  return false;
+}
 function parseRaw(raw, keepIncomplete) {
   var text = String(raw == null ? '' : raw).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   var tb = parseTable(text);
@@ -1509,11 +1630,13 @@ function parseRaw(raw, keepIncomplete) {
 
   var lines = text.split('\n');
   var items = [], errors = [], subjList = [], chapList = [];
-  var cur = null, mode = null, lastChapter = '', lastSubject = '', lastType = '', blockNo = 0;
+  var cur = null, mode = null, lastChapter = '', lastSubject = '', lastType = '', blockNo = 0, secIdx = 1, sharedOpts = null;
 
-  function newBlock() { return { stem: '', opts: [], answer: '', explain: '', chapter: lastChapter, subject: lastSubject, inlAns: '', typeHint: lastType, no: 0 }; }
+  function newBlock() { return { stem: '', opts: (sharedOpts || []).slice(), answer: '', explain: '', chapter: lastChapter, subject: lastSubject, inlAns: '', typeHint: lastType, no: 0, sec: secIdx }; }
   function flush() {
     if (!cur) return;
+    if (!cur.stem && cur.opts.length) { sharedOpts = cur.opts.slice(); cur = null; mode = null; return; }
+    if (isJunkStem(cur)) { cur = null; mode = null; return; }
     var q = finishBlock(cur);
     if (q && !q.error) items.push(q);
     else if (keepIncomplete && cur.stem && cur.stem.length >= 2) { items.push({ __inc: cur }); }
@@ -1523,6 +1646,10 @@ function parseRaw(raw, keepIncomplete) {
   }
   function feed(line) {
     if (!line) return;
+    var hh = String(toHalf(line) || '').trim();
+    if (/共用备选答案/.test(hh)) { flush(); sharedOpts = null; mode = null; return; }
+    var sh = isSectionHead(hh);
+    if (sh) { flush(); var ht = labelType(sh); if (ht) lastType = ht; secIdx++; mode = null; return; }
     var sn0 = stripQNo(line);
     var pre = splitInlineOptions(line);
     if (pre && pre.options.length >= 2 && !sn0.numbered) {
@@ -1562,18 +1689,6 @@ function parseRaw(raw, keepIncomplete) {
       return;
     }
     if (sn.numbered) {
-      var secTxt = String(sn.body || '').replace(/[（(].*$/, '').trim();
-      if (secTxt && secTxt.length <= 14 && !/[？?]/.test(secTxt)) {
-        for (var si = 0; si < SEC_HEAD_WORDS.length; si++) {
-          if (secTxt.indexOf(SEC_HEAD_WORDS[si]) === 0) {
-            flush();
-            var ht = labelType(secTxt);
-            if (ht) lastType = ht;
-            mode = null;
-            return;
-          }
-        }
-      }
       flush();
       cur = newBlock();
       cur.no = numFromQnoLine(line);
@@ -1711,7 +1826,7 @@ function accOf(sid){
 
 /* SECTION: views */
 function byId(id){ return document.getElementById(id); }
-var views = {subjects:byId('view-subjects'), home:byId('view-home'), quiz:byId('view-quiz'), result:byId('view-result'), chapters:byId('view-chapters'), wrong:byId('view-wrong'), bank:byId('view-bank')};
+var views = {subjects:byId('view-subjects'), home:byId('view-home'), quiz:byId('view-quiz'), result:byId('view-result'), chapters:byId('view-chapters'), chapteradmin:byId('view-chapteradmin'), wrong:byId('view-wrong'), bank:byId('view-bank')};
 var tabItems = document.querySelectorAll('#tabbar .tab');
 function showView(name){
   for(var k in views){ if(Object.prototype.hasOwnProperty.call(views, k)) views[k].classList.toggle('active', k === name); }
@@ -1726,6 +1841,7 @@ function showView(name){
 }
 function gotoView(v){
   if(v === 'subjects') renderSubjects();
+  if(v === 'chapteradmin') renderChapterAdmin();
   if(v === 'wrong') renderWrong();
   if(v === 'bank') renderBank();
   showView(v);
@@ -2267,6 +2383,7 @@ byId('btnPeek').addEventListener('click', function(){
   var open = !box.classList.contains('hide');
   if(open){ box.className = 'note hide'; this.textContent = '看解析'; return; }
   box.className = 'note';
+
   box.textContent = q.explain ? ('解析：' + q.explain) : '这道题还没有解析。先作答，答完可以当场补写一句。';
   this.textContent = '收起解析';
 });
@@ -3241,6 +3358,522 @@ byId('btnAiToFile').addEventListener('click', function () {
   byId('btnAiExport').click();
 });
 
+/* SECTION: file-core */
+function bytesToLatin(bytes) {
+  var s = '', CH = 0x8000;
+  for (var i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, Array.prototype.slice.call(bytes.subarray(i, i + CH)));
+  return s;
+}
+function sliceLatinToBytes(latin, a, b) {
+  var u = new Uint8Array(b - a);
+  for (var i = a; i < b; i++) u[i - a] = latin.charCodeAt(i) & 0xff;
+  return u;
+}
+async function inflateBytes(u8, raw) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('当前浏览器不支持解压缩，请改用粘贴文本');
+  var ds = new DecompressionStream(raw ? 'deflate-raw' : 'deflate');
+  var buf = await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer();
+  return new Uint8Array(buf);
+}
+function zipEntry(bytes, name) {
+  var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  var eocd = -1;
+  for (var i = bytes.length - 22; i >= 0; i--) { if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; } }
+  if (eocd < 0) return null;
+  var count = dv.getUint16(eocd + 10, true);
+  var off = dv.getUint32(eocd + 16, true);
+  var dec = new TextDecoder('utf-8');
+  for (var n = 0; n < count; n++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    var method = dv.getUint16(off + 10, true);
+    var csize = dv.getUint32(off + 20, true);
+    var nlen = dv.getUint16(off + 28, true);
+    var elen = dv.getUint16(off + 30, true);
+    var clen = dv.getUint16(off + 32, true);
+    var loff = dv.getUint32(off + 42, true);
+    var ename = dec.decode(bytes.subarray(off + 46, off + 46 + nlen));
+    if (ename === name) {
+      var ln = dv.getUint16(loff + 26, true);
+      var le = dv.getUint16(loff + 28, true);
+      var start = loff + 30 + ln + le;
+      return { method: method, data: bytes.subarray(start, start + csize) };
+    }
+    off += 46 + nlen + elen + clen;
+  }
+  return null;
+}
+function xmlUnescape(s) {
+  return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, function (_, d) { return String.fromCodePoint(parseInt(d, 10)); })
+    .replace(/&#x([0-9a-fA-F]+);/g, function (_, h) { return String.fromCodePoint(parseInt(h, 16)); })
+    .replace(/&amp;/g, '&');
+}
+function docxCellText(chunk) {
+  var re = /<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\/>|<w:br\/>|<w:cr\/>/g, m, t = '';
+  while ((m = re.exec(chunk)) !== null) {
+    if (m[0] === '<w:tab/>') t += ' ';
+    else if (m[0] === '<w:br/>' || m[0] === '<w:cr/>') t += ' ';
+    else t += xmlUnescape(m[1]);
+  }
+  return t.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function docxXmlToText(xml) {
+  var s = String(xml || '');
+  s = s.replace(/<w:tr\b[\s\S]*?<\/w:tr>/g, function (block) {
+    var cells = [];
+    block.replace(/<w:tc\b[\s\S]*?<\/w:tc>/g, function (cell) {
+      var tx = docxCellText(cell);
+      if (tx) cells.push(tx);
+      return '';
+    });
+    var line = cells.join(' ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return '<w:p><w:t xml:space="preserve">' + line + '</w:t></w:p>';
+  });
+  var chunks = s.split(/<\/w:p>|<w:p\s*\/>/);
+  var lines = [];
+  for (var i = 0; i < chunks.length; i++) {
+    var t = docxCellText(chunks[i]).trim();
+    if (t) lines.push(t);
+  }
+  return lines.join('\n');
+}
+async function docxToText(bytes) {
+  if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error('这不是 .docx（旧版 .doc 请先另存为 .docx）');
+  var entry = zipEntry(bytes, 'word/document.xml');
+  if (!entry) throw new Error('文件里没找到正文 word/document.xml');
+  var xmlBytes = entry.method === 8 ? await inflateBytes(entry.data, true) : entry.data;
+
+  var text = docxXmlToText(new TextDecoder('utf-8').decode(xmlBytes));
+  if (!text.trim()) throw new Error('这个 Word 文件里没有可提取的正文');
+  return text;
+}
+function pdfObjects(latin) {
+  var objs = {}, re = /(\d+)\s+(\d+)\s+obj\b/g, m;
+  while ((m = re.exec(latin)) !== null) {
+    var num = parseInt(m[1], 10), start = m.index + m[0].length;
+    var endIdx = latin.indexOf('endobj', start);
+    if (endIdx < 0) continue;
+    var seg = latin.slice(start, endIdx);
+    var sIdx = seg.indexOf('stream');
+    var rec = { dict: sIdx >= 0 ? seg.slice(0, sIdx) : seg, s: -1, e: -1 };
+    if (sIdx >= 0) {
+      var p = sIdx + 6;
+      if (seg.charAt(p) === '\r') p++;
+      if (seg.charAt(p) === '\n') p++;
+      rec.s = start + p;
+      var e2 = latin.indexOf('endstream', rec.s);
+      if (e2 > 0) { rec.e = e2; if (latin.charAt(rec.e - 1) === '\r') rec.e--; if (latin.charAt(rec.e - 1) === '\n') rec.e--; }
+    }
+    if (!objs[num] || sIdx >= 0) objs[num] = rec;
+  }
+  objs.__latin = latin;
+  return objs;
+}
+async function pdfObjStream(objs, num) {
+  var o = objs[num];
+  if (!o || typeof o.s !== 'number' || o.s < 0) return null;
+  var raw = sliceLatinToBytes(objs.__latin, o.s, o.e);
+  if (/FlateDecode/.test(o.dict)) { try { return await inflateBytes(raw, false); } catch (e) { return raw; } }
+  return raw;
+}
+function cmapFromText(text) {
+  var map = {}, maxLen = 2, m, re = /beginbfchar([\s\S]*?)endbfchar/g;
+  function putKey(hex, ch) {
+    if (!hex || !ch) return;
+    if (hex.length > maxLen) maxLen = hex.length;
+    map[parseInt(hex, 16)] = ch;
+  }
+  while ((m = re.exec(text)) !== null) {
+    var inner = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g, mm;
+    while ((mm = inner.exec(m[1])) !== null) {
+      maxLen = Math.max(maxLen, mm[1].length);
+      putKey(mm[1], hexRunToString(mm[2]));
+    }
+  }
+  re = /beginbfrange([\s\S]*?)endbfrange/g;
+  while ((m = re.exec(text)) !== null) {
+    maxLen = Math.max(maxLen, ((m[1].match(/<([0-9A-Fa-f]+)>/) || [])[1] || '').length);
+    var inner2 = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g, m2;
+    while ((m2 = inner2.exec(m[1])) !== null) {
+      var lo = parseInt(m2[1], 16), hi = parseInt(m2[2], 16), dst = parseInt(m2[3], 16);
+      for (var c = lo; c <= hi && c - lo < 1024; c++) map[c] = String.fromCharCode(dst + (c - lo));
+    }
+  }
+  var cs = text.match(/begincodespacerange([\s\S]*?)endcodespacerange/);
+  if (cs) {
+    var first = cs[1].match(/<([0-9A-Fa-f]+)>/);
+    if (first) maxLen = Math.max(maxLen, first[1].length);
+  }
+  return { map: map, width: Math.max(1, Math.ceil(Math.min(maxLen, 4) / 2)) };
+}
+function hexRunToString(hex) {
+  var s = '';
+  for (var i = 0; i + 4 <= hex.length; i += 4) {
+    var code = parseInt(hex.substr(i, 4), 16);
+    if (code) s += String.fromCharCode(code);
+  }
+  return s;
+}
+function refsFrom(text) {
+  var list = [], re = /(\d+)\s+0\s+R/g, m;
+  while ((m = re.exec(text)) !== null) list.push(parseInt(m[1], 10));
+  return list;
+}
+async function buildFontMaps(objs, pageDict) {
+  var maps = {}, firstDefault = null;
+  var fontBlock = '';
+  var dictText = String(pageDict || '');
+  var resRef = dictText.match(/\/Resources\s+(\d+)\s+0\s+R/);
+  if (resRef && objs[parseInt(resRef[1], 10)]) dictText += '\n' + (objs[parseInt(resRef[1], 10)].dict || '');
+  var fontInline = dictText.match(/\/Font\s*(<<[\s\S]*?>>)/);
+  if (fontInline) {
+    fontBlock = fontInline[1];
+  } else {
+    var fontRef = dictText.match(/\/Font\s+(\d+)\s+0\s+R/);
+    if (fontRef && objs[parseInt(fontRef[1], 10)]) fontBlock = objs[parseInt(fontRef[1], 10)].dict || '';
+  }
+  if (fontBlock) {
+    var pairs = /\/([A-Za-z0-9_.\-]+)\s+(\d+)\s+0\s+R/g, mm;
+    while ((mm = pairs.exec(fontBlock)) !== null) {
+      var one = await fontMapFor(objs, parseInt(mm[2], 10));
+      if (one) { maps[mm[1]] = one; firstDefault = firstDefault || (one.cmap && Object.keys(one.cmap).length > 100 ? one : firstDefault); }
+    }
+  }
+  if (!firstDefault) {
+    for (var k in objs) {
+      if (!/^\d+$/.test(k)) continue;
+      var cand = await fontMapFor(objs, parseInt(k, 10));
+      if (cand && cand.cmap && Object.keys(cand.cmap).length > 40) { firstDefault = cand; break; }
+    }
+  }
+  maps.__default = firstDefault;
+  return maps;
+}
+async function fontMapFor(objs, num) {
+  var o = objs[num];
+  if (!o) return null;
+  var dict = o.dict || '';
+  var cid = /\/CIDFont|\/Type0|Identity/.test(dict);
+  var desc = /\/DescendantFonts\s*[\[<]\s*(?:<<[\s\S]*?)?(\d+)\s+0\s+R/.exec(dict);
+  if (desc) { var dd = objs[parseInt(desc[1], 10)]; if (dd) { cid = cid || /\/CIDFont/.test(dd.dict); } }
+  var tu = /\/ToUnicode\s+(\d+)\s+0\s+R/.exec(dict);
+  if (!tu && desc && objs[parseInt(desc[1], 10)]) tu = /\/ToUnicode\s+(\d+)\s+0\s+R/.exec(objs[parseInt(desc[1], 10)].dict);
+  if (!tu) return null;
+  var bs = await pdfObjStream(objs, parseInt(tu[1], 10));
+  if (!bs) return null;
+  var cmap = cmapFromText(bytesToLatin(bs));
+  if (!cmap || !Object.keys(cmap.map).length) return null;
+  return { cmap: cmap.map, width: cid && cmap.width < 2 ? 2 : cmap.width };
+}
+function pdfLiteral(text, i) {
+  var depth = 1, s = '';
+  i++;
+  while (i < text.length) {
+    var c = text.charAt(i);
+    if (c === '\\') {
+      var n = text.charAt(i + 1);
+      if (n >= '0' && n <= '7') {
+        var oct = '';
+        for (var k = 0; k < 3 && text.charAt(i + 1 + k) >= '0' && text.charAt(i + 1 + k) <= '7'; k++) oct += text.charAt(i + 1 + k);
+        s += String.fromCharCode(parseInt(oct, 8));
+        i += 1 + oct.length;
+        continue;
+      }
+      s += (n === 'n' ? '\n' : n === 'r' ? '\r' : n === 't' ? '\t' : n);
+      i += 2;
+      continue;
+    }
+    if (c === '(') { depth++; s += c; i++; continue; }
+    if (c === ')') { depth--; if (!depth) return { text: s, next: i + 1 }; s += c; i++; continue; }
+    s += c; i++;
+  }
+  return { text: s, next: i };
+}
+function decodePdfString(s, font) {
+  if (!font || !font.cmap) return s;
+  var w = font.width || 1, out = '';
+  for (var i = 0; i + w <= s.length; i += w) {
+    var code = 0;
+    for (var k = 0; k < w; k++) code = code * 256 + s.charCodeAt(i + k);
+    out += font.cmap[code] || '';
+  }
+  return out;
+}
+function decodePdfHex(hex, font) {
+  var bytes = [];
+  for (var i = 0; i + 1 < hex.length; i += 2) bytes.push(parseInt(hex.substr(i, 2), 16));
+  if (font && font.cmap) {
+    var w = font.width || 1, s = '';
+    for (var j = 0; j + w <= bytes.length; j += w) {
+      var code = 0;
+      for (var k2 = 0; k2 < w; k2++) code = code * 256 + bytes[j + k2];
+      s += font.cmap[code] || '';
+    }
+    return s;
+  }
+  return String.fromCharCode.apply(null, bytes);
+}
+function matMul(m, n) {
+  return [
+    m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
+    m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+    m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]
+  ];
+}
+function pdfRunsFromContent(content, fontMaps) {
+  var runs = [], i = 0, font = fontMaps.__default || null, lastName = '';
+  var ctm = [1, 0, 0, 1, 0, 0], gs = [], tm = [1, 0, 0, 1, 0, 0];
+  var leading = 0, nums = [];
+  function push(s) {
+    if (!s) return;
+    var full = matMul(tm, ctm);
+    runs.push({ x: full[4], y: full[5], s: s });
+  }
+  while (i < content.length) {
+    var c = content.charAt(i);
+    if (c === '/') {
+      var j = i + 1, nm = '';
+      while (j < content.length && /[A-Za-z0-9_.\-]/.test(content.charAt(j))) { nm += content.charAt(j); j++; }
+      lastName = nm;
+      i = j;
+      continue;
+    }
+    if (c === '(') {
+      var lit = pdfLiteral(content, i);
+      i = lit.next;
+      push(decodePdfString(lit.text, font));
+      continue;
+    }
+    if (c === '<' && content.charAt(i + 1) !== '<') {
+      var end = content.indexOf('>', i);
+      if (end > 0) {
+        push(decodePdfHex(content.slice(i + 1, end).replace(/[^0-9A-Fa-f]/g, ''), font));
+        i = end + 1;
+        continue;
+      }
+    }
+    if (c === '[' || c === ']' || c === '{' || c === '}') { i++; continue; }
+    if (/[-+.0-9]/.test(c)) {
+      var st = i;
+      while (i < content.length && /[-+.0-9]/.test(content.charAt(i))) i++;
+      var v = parseFloat(content.slice(st, i));
+      if (!isNaN(v)) nums.push(v);
+      continue;
+    }
+    if (/[A-Za-z]/.test(c)) {
+      var w = '';
+      while (i < content.length && /[A-Za-z'"]/.test(content.charAt(i))) { w += content.charAt(i); i++; }
+      if (w === 'Tf') font = fontMaps[lastName] || fontMaps.__default || font;
+      else if (w === 'q') gs.push(ctm.slice());
+      else if (w === 'Q') ctm = gs.pop() || [1, 0, 0, 1, 0, 0];
+      else if (w === 'cm' && nums.length >= 6) ctm = matMul(nums.slice(nums.length - 6), ctm);
+      else if (w === 'BT') tm = [1, 0, 0, 1, 0, 0];
+      else if (w === 'Td' && nums.length >= 2) tm = matMul([1, 0, 0, 1, nums[nums.length - 2], nums[nums.length - 1]], tm);
+      else if (w === 'TD' && nums.length >= 2) { leading = -nums[nums.length - 2]; tm = matMul([1, 0, 0, 1, nums[nums.length - 2], nums[nums.length - 1]], tm); }
+      else if (w === 'Tm' && nums.length >= 6) tm = nums.slice(nums.length - 6);
+      else if (w === 'T*') tm = matMul([1, 0, 0, 1, 0, -leading], tm);
+      else if (w === 'TL' && nums.length) leading = nums[nums.length - 1];
+      nums = [];
+      continue;
+    }
+    i++;
+  }
+  return runs;
+}
+function layoutRuns(rows) {
+  var seen = {}, uniq = [];
+  for (var i = 0; i < rows.length; i++) {
+    var key = Math.round(rows[i].x * 4) + '|' + Math.round(rows[i].y * 4) + '|' + rows[i].s;
+    if (seen[key]) continue;
+    seen[key] = 1;
+    uniq.push(rows[i]);
+  }
+  uniq.sort(function (a, b) { return (b.y - a.y) || (a.x - b.x); });
+  var lines = [], cur = null, curY = null;
+  for (var n = 0; n < uniq.length; n++) {
+    var r = uniq[n];
+    if (cur === null || Math.abs(r.y - curY) > 2.5) {
+      cur = [];
+      curY = r.y;
+      lines.push(cur);
+    }
+    cur.push(r);
+  }
+  var out = [];
+  for (var l = 0; l < lines.length; l++) {
+    var parts = lines[l].sort(function (a, b) { return a.x - b.x; });
+    var joined = '';
+    for (var q = 0; q < parts.length; q++) joined += parts[q].s;
+    var text = '', lastEnd = null;
+    for (var p = 0; p < parts.length; p++) {
+      var s = parts[p].s;
+      if (!s) continue;
+      // 标记内容 PDF 会把行首汉字重复绘制一次，只剔除这种重复的单个汉字
+      if (s.length === 1) {
+        var cp = s.codePointAt(0);
+        if (cp >= 0x4E00 && cp <= 0x9FFF && joined.split(s).length - 1 >= 2) continue;
+      }
+      if (lastEnd !== null && parts[p].x - lastEnd > 2.2) text += (/[．。]$/.test(text) ? '' : ' ');
+      text += s;
+      lastEnd = parts[p].x + 0.8 * s.length;
+    }
+    text = text.replace(/\s+/g, ' ').trim();
+    if (text) out.push(text);
+  }
+  return out.join('\n');
+}
+async function pdfToText(bytes) {
+  var latin = bytesToLatin(bytes);
+  if (latin.slice(0, 5).indexOf('%PDF') !== 0) throw new Error('文件头不是 PDF');
+  var objs = pdfObjects(latin);
+  var pageNums = [];
+  for (var k in objs) {
+    if (!/^\d+$/.test(k)) continue;
+    var d = objs[k].dict || '';
+    if (/\/Type\s*\/Page\b/.test(d)) pageNums.push(parseInt(k, 10));
+  }
+  pageNums.sort(function (a, b) { return a - b; });
+  var pages = [];
+  for (var p = 0; p < pageNums.length; p++) {
+    var pd = objs[pageNums[p]].dict;
+    var fontMaps = await buildFontMaps(objs, pd);
+    var cm = pd.match(/\/Contents\s*(\d+)\s+0\s+R/);
+    var list = cm ? [parseInt(cm[1], 10)] : [];
+    var ca = pd.match(/\/Contents\s*\[([\s\S]*?)\]/);
+    if (ca) list = refsFrom(ca[1]);
+    var rows = [];
+    for (var ci = 0; ci < list.length; ci++) {
+      var data = await pdfObjStream(objs, list[ci]);
+      if (!data) continue;
+      rows = rows.concat(pdfRunsFromContent(bytesToLatin(data), fontMaps));
+    }
+    pages.push(layoutRuns(rows));
+  }
+  var out = pages.join('\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (!out) throw new Error('这份 PDF 没有可提取的文字层（多半是扫描件或图片）。请把题目转成 Word 或直接粘贴文本。');
+  return out;
+}
+async function questionTextFromFile(file) {
+  var buf = await file.arrayBuffer();
+  var bytes = new Uint8Array(buf);
+  var name = String(file.name || '').toLowerCase();
+  var type = String(file.type || '');
+  if (bytes.length > 2 && bytes[0] === 0x50 && bytes[1] === 0x4b) return await docxToText(bytes);
+  if (name.endsWith('.pdf') || type === 'application/pdf') return await pdfToText(bytes);
+  if (name.endsWith('.doc')) throw new Error('旧版 .doc 不支持，请先在 Word 里另存为 .docx');
+  if (name.endsWith('.txt') || name.endsWith('.md') || type.indexOf('text') >= 0) {
+    var t = new TextDecoder('utf-8').decode(bytes);
+    if (t.trim()) return t;
+  }
+  throw new Error('只支持 .docx / .pdf / .txt 文件');
+}
+
+bindSeg('segRestoreMode', 'restoreMode', function(v){ return v; });
+
+/* SECTION: chapter-admin */
+function caNameList(){
+  var out = [];
+  var gs = chapterGroups(curList());
+  for(var i = 0; i < gs.length; i++) out.push({name: gs[i].name, n: gs[i].items.length, items: gs[i].items});
+  return out;
+}
+function caFillSelects(list){
+  var from = byId('caMergeFrom'), to = byId('caMergeTo');
+  from.textContent = ''; to.textContent = '';
+  for(var i = 0; i < list.length; i++){
+    var o1 = document.createElement('option'); o1.value = list[i].name; o1.textContent = '并掉：' + list[i].name + '（' + list[i].n + '）';
+    from.appendChild(o1);
+    var o2 = document.createElement('option'); o2.value = list[i].name; o2.textContent = '保留：' + list[i].name + '（' + list[i].n + '）';
+    to.appendChild(o2);
+  }
+  if(list.length > 1) to.selectedIndex = 1;
+}
+function caSetChapter(fromName, toName){
+  var list = curList(), n = 0;
+  for(var i = 0; i < list.length; i++){
+    if((list[i].chapter || '未分章节') === fromName){ list[i].chapter = toName; n++; }
+  }
+  saveDB();
+  return n;
+}
+function renderChapterAdmin(){
+  var cur = curSub();
+  byId('caTitle').textContent = '章节管理 · ' + curName();
+  var list = caNameList();
+  byId('caSub').textContent = cur
+    ? ('只管当前科目。要改别的科目，先去「科目」页切换。共 ' + list.length + ' 个章节 · ' + (cur ? cur.list.length : 0) + ' 题。')
+    : '还没有科目。';
+  byId('caTag').textContent = list.length + ' 个章节';
+  caFillSelects(list);
+
+  var box = byId('caList');
+  box.textContent = '';
+  if(list.length === 0){
+    var e = document.createElement('div');
+    e.className = 'empty';
+    e.innerHTML = '<span class="ico">≣</span><p>这个科目还没有题目，也就没有章节。先去「题库与导入」导题。</p>';
+    box.appendChild(e);
+    return;
+  }
+  for(var i = 0; i < list.length; i++){
+    (function(g){
+      var item = document.createElement('div');
+      item.className = 'item';
+      var top = document.createElement('div'); top.className = 'item-top';
+      var nm = document.createElement('div'); nm.className = 'chap-name'; nm.textContent = g.name;
+      var bd = document.createElement('span'); bd.className = 'badge neutral'; bd.textContent = g.n + ' 题';
+      top.appendChild(nm); top.appendChild(bd);
+      item.appendChild(top);
+
+      var row = document.createElement('div'); row.className = 'inrow'; row.style.marginTop = '8px';
+      var inp = document.createElement('input');
+      inp.type = 'text'; inp.maxLength = 30; inp.placeholder = '改叫这个名字';
+      var btnRename = document.createElement('button');
+      btnRename.className = 'btn sm ghost'; btnRename.textContent = '重命名';
+      btnRename.addEventListener('click', function(){
+        var to = inp.value.trim();
+        if(!to){ alert('先输入新的章节名。'); return; }
+        if(to === g.name){ alert('名称没变化。'); return; }
+        var exists = false;
+        for(var t = 0; t < list.length; t++){ if(list[t].name === to) exists = true; }
+        if(exists){ alert('已经有「' + to + '」这个章节。要用它的话，请在上方用合并功能。'); return; }
+        var n = caSetChapter(g.name, to);
+        renderChapterAdmin(); renderHome(); paintMeta();
+        alert('已把 ' + n + ' 题的章节改为「' + to + '」。');
+      });
+      row.appendChild(inp); row.appendChild(btnRename);
+      if(g.name !== '未分章节'){
+        var btnDrop = document.createElement('button');
+        btnDrop.className = 'btn sm danger'; btnDrop.textContent = '删除该章节';
+        btnDrop.addEventListener('click', function(){
+          if(!confirm('删除章节「' + g.name + '」？它下面 ' + g.n + ' 题会归入「未分章节」，题目本身不会被删。')) return;
+          caSetChapter(g.name, '未分章节');
+          renderChapterAdmin(); renderHome(); paintMeta();
+        });
+        row.appendChild(btnDrop);
+      }
+      item.appendChild(row);
+      box.appendChild(item);
+    })(list[i]);
+  }
+}
+byId('btnCaMerge').addEventListener('click', function(){
+  var fromName = byId('caMergeFrom').value, toName = byId('caMergeTo').value;
+  if(!fromName || !toName){ alert('先在两个下拉里各选一个章节。'); return; }
+  if(fromName === toName){ alert('两个章节选成同一个了，请选不同的名称。'); return; }
+  var fromItem = null;
+  var list = caNameList();
+  for(var i = 0; i < list.length; i++){ if(list[i].name === fromName) fromItem = list[i]; }
+  var n = fromItem ? fromItem.n : 0;
+  if(!confirm('把「' + fromName + '」的 ' + n + ' 题并入「' + toName + '」？合并后「' + fromName + '」不再出现在章节列表里。')) return;
+  caSetChapter(fromName, toName);
+  renderChapterAdmin(); renderHome(); paintMeta();
+});
+byId('btnCaBack').addEventListener('click', function(){ renderChapters(); showView('chapters'); });
+byId('btnCaHome').addEventListener('click', function(){ renderHome(); showView('home'); });
+byId('btnChapManage').addEventListener('click', function(){ renderChapterAdmin(); showView('chapteradmin'); });
+byId('btnJumpChapAdmin').addEventListener('click', function(){ toggleSettings(false); renderChapterAdmin(); showView('chapteradmin'); });
+
 /* SECTION: backup-restore */
 function stamp(){
   var d = new Date();
@@ -3261,6 +3894,53 @@ byId('btnBackup').addEventListener('click', function(){
     showRMsg('已导出备份：' + subjects().length + ' 个科目、' + totalQs() + ' 题、错题 ' + wrongList('all').length + ' 条。请把 JSON 文件保存到网盘或 U 盘。', 'ok');
   }
 });
+function normStemKey(s){
+  return String(s == null ? '' : s).toLowerCase().replace(/[\s\u3000（）()\[\]{}，,。.、；;：:“”"'？?×√]/g, '');
+}
+function currentPack(){
+  return {app:'我的大学题库', kind:'backup', version:5, exportedAt:new Date().toISOString(),
+          db:db, wrongBook:wrongBook, stats:stats, pref:pref};
+}
+function saveStamp(){
+  var d = new Date();
+  function p(n){ return (n < 10 ? '0' : '') + n; }
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+}
+function mergeBackupIntoCurrent(obj){
+  var addedSub = 0, addedQ = 0, dupQ = 0;
+  for(var i = 0; i < obj.db.subjects.length; i++){
+    var src = obj.db.subjects[i];
+    if(!src || !Array.isArray(src.list)) continue;
+    var sname = String(src.name || '未命名科目').trim() || '未命名科目';
+    var tgt = null;
+    for(var j = 0; j < db.subjects.length; j++){ if(db.subjects[j].name === sname) tgt = db.subjects[j]; }
+    if(!tgt){
+      var nid = (src.id && !subById(src.id)) ? src.id : subIdNow();
+      tgt = {id: nid, name: sname, list: []};
+      db.subjects.push(tgt);
+      addedSub++;
+    }
+    var seen = {}, k;
+    for(k = 0; k < tgt.list.length; k++) seen[normStemKey(tgt.list[k].stem)] = 1;
+    for(k = 0; k < src.list.length; k++){
+      var it = src.list[k];
+      if(!it || !it.stem) continue;
+      var key = normStemKey(it.stem);
+      if(seen[key]){ dupQ++; continue; }
+      seen[key] = 1;
+      if(!it.id || findQ(it.id)) it.id = 'r' + uidSeed++ + Math.floor(Math.random() * 1000);
+      tgt.list.push(it);
+      addedQ++;
+    }
+    markSubject(tgt.list, tgt.id);
+  }
+  var sw = obj.wrongBook || {};
+  for(var wk in sw){
+    if(!Object.prototype.hasOwnProperty.call(sw, wk) || wrongBook[wk]) continue;
+    if(findQ(wk)) wrongBook[wk] = sw[wk];
+  }
+  return {addedSub: addedSub, addedQ: addedQ, dupQ: dupQ};
+}
 function restoreFromText(txt, label){
   var obj = null;
   try{ obj = JSON.parse(txt); }
@@ -3269,7 +3949,26 @@ function restoreFromText(txt, label){
     showRMsg('这个文件不像「我的大学题库」的备份（缺少 db.subjects）。若是单科目题库 JSON，请改用上面的「解析并导入」。', 'bad');
     return;
   }
-  if(!confirm('用备份覆盖当前数据？\n备份内容：' + obj.db.subjects.length + ' 个科目；恢复后本题库会被替换。')) return;
+  var mode = (pref.restoreMode === 'replace') ? 'replace' : 'merge';
+  var srcQs = 0;
+  for(var q0 = 0; q0 < obj.db.subjects.length; q0++){
+    if(Array.isArray(obj.db.subjects[q0].list)) srcQs += obj.db.subjects[q0].list.length;
+  }
+  var tip = mode === 'merge'
+    ? '按「合并」方式恢复？\n备份里 ' + obj.db.subjects.length + ' 个科目、' + srcQs + ' 题；本机现有题目会保留，题干重复的自动跳过。\n（恢复前会自动下载当前数据留档）'
+    : '按「整体覆盖」方式恢复？\n备份里 ' + obj.db.subjects.length + ' 个科目、' + srcQs + ' 题；本机现有题库会被全部替换。\n（恢复前会自动下载当前数据留档）';
+  if(!confirm(tip)) return;
+  try{ downloadJSON(currentPack(), '恢复前留档-' + saveStamp() + '.json'); }catch(e){}
+
+  if(mode === 'merge'){
+    var res = mergeBackupIntoCurrent(obj);
+    if(!db.cur || !subById(db.cur)) db.cur = db.subjects[0].id;
+    saveDB(); lsSet(KEY.wrong, wrongBook); saveStats();
+    renderSubjects(); renderHome(); renderWrong(); renderBank(); paintMeta();
+    showRMsg('合并恢复完成' + (label ? '（来自 ' + label + '）' : '') + '：新增 ' + res.addedSub + ' 个科目、' + res.addQ + ' 题，跳过重复 ' + res.dupQ + ' 题；当前共 ' + subjects().length + ' 个科目、' + totalQs() + ' 题。', 'ok');
+    return;
+  }
+
   db = obj.db;
   if(!db.cur || !subById(db.cur)) db.cur = db.subjects[0].id;
   for(var i = 0; i < db.subjects.length; i++){
@@ -3575,6 +4274,39 @@ byId('btnIosHintClose').addEventListener('click', function(){
   try{ localStorage.setItem('stq_ios_hint', 'off'); }catch(e){}
   byId('iosHint').hidden = true;
 });
+
+/* SECTION: file-ui */
+function loadQuestionFile(file) {
+  showMsg('正在读取「' + (file.name || '文件') + '」…', '');
+  questionTextFromFile(file).then(function (text) {
+    byId('importBox').value = text;
+    showMsg('已读取 ' + (file.name || '') + '，共 ' + text.length + ' 字。', 'ok');
+    doImport();
+  }).catch(function (err) {
+    showMsg('文件读取失败：' + (err && err.message ? err.message : err), 'bad');
+  });
+}
+byId('btnPickFile').addEventListener('click', function () { byId('qFile').click(); });
+byId('qFile').addEventListener('change', function () {
+  var f = this.files && this.files[0];
+  if (f) { loadQuestionFile(f); this.value = ''; }
+});
+(function () {
+  var drop = byId('fileDrop');
+  if (!drop) return;
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('on'); });
+  });
+  ['dragleave'].forEach(function (ev) {
+    drop.addEventListener(ev, function () { drop.classList.remove('on'); });
+  });
+  drop.addEventListener('drop', function (e) {
+    e.preventDefault();
+    drop.classList.remove('on');
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) loadQuestionFile(f);
+  });
+})();
 
 /* SECTION: boot */
 renderSubjects();

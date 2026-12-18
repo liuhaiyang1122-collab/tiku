@@ -1,6 +1,6 @@
 /* SECTION: service-worker
    离线缓存：应用一旦打开过一次，断网也能用。升级时改 CACHE_VER 即可。 */
-var CACHE_VER = 'stq-offline-v18';
+var CACHE_VER = 'stq-offline-v23';
 var CORE = [
   './',
   './index.html',
